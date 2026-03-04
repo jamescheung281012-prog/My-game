@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>光點部落 · 多人聯機大作戰</title>
+    <!-- 網站圖標 (可選) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23ffd966%22 /><circle cx=%2235%22 cy=%2235%22 r=%228%22 fill=%22white%22 /><circle cx=%2265%22 cy=%2235%22 r=%228%22 fill=%22white%22 /></svg>">
+    <style>
+        /* 全局樣式 — 乾淨、現代、適合平板/手機 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b1f2e 0%, #1a3347 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif;
+            padding: 16px;
+            margin: 0;
+        }
+
+        /* 主要網站卡片 — 像一個現代的應用程式 */
+        .site-container {
+            max-width: 1200px;
+            width: 100%;
+            background: rgba(18, 40, 58, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 64px;
+            padding: 28px 28px 32px;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 2px 4px rgba(255,255,255,0.05);
+            border: 1px solid rgba(120, 180, 220, 0.25);
+        }
+
+        /* 標頭區 — 網站標題 + 線上人數 */
+        .game-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            padding: 0 16px;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .title-section h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffd966, #b9e6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 10px rgba(255,215,100,0.3);
+        }
+
+        .badge {
+            background: #2f5e7a;
+            padding: 8px 22px;
+            border-radius: 60px;
+            color: white;
+            font-weight: 600;
+            font-size: 1.2rem;
+            box-shadow: inset 0 -3px 0 #1a3f55, 0 8px 14px #00000040;
+            border: 1px solid #70b8db;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge span {
+            background: #ffcf9a;
+            color: #0a1e2c;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 1.7rem;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+
+        .online-hint {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            background: #17384d;
+            border-radius: 40px;
+            padding: 6px 18px 6px 12px;
+            border: 1px solid #59a9cc;
+        }
+        .pulse-dot {
+            width: 14px;
+            height: 14px;
+            background: #7affb7;
+            border-radius: 14px;
+            box-shadow: 0 0 15px #40ffaa;
+            animation: pulse 1.8s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; transform: scale(1.2); } }
+
+        /* 遊戲畫布 — 圓角大氣，觸控完美 */
+        .canvas-wrapper {
+            background: #0e2d3f;
+            border-radius: 48px;
+            padding: 12px;
+            box-shadow: inset 0 5px 8px #00000060, 0 20px 30px #00000080;
+            border: 1px solid #398eb0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 40px;
+            background: #1d4b63;
+            box-shadow: 0 0 0 3px #5ea6c4, inset 0 0 0 4px #c0e6ff;
+            touch-action: none;  /* 關鍵：禁止滑動頁面 */
+            cursor: none;
+        }
+
+        /* 控制列 — 玩家人數更新 + 圖例 + 邀請按鈕 */
+        .game-footer {
+            margin-top: 28px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px 25px;
+            padding: 0 12px;
+        }
+
+        .player-stats {
+            background: #10354a;
+            border-radius: 60px;
+            padding: 10px 28px;
+            box-shadow: inset 0 2px 8px #00000055, 0 10px 16px #00000040;
+            border: 1px solid #3487ac;
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #e2f0fa;
+            font-weight: 500;
+            font-size: 1.2rem;
+        }
+        .color-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 28px;
+            background: gold;
+            box-shadow: 0 0 15px currentColor;
+        }
+        .color-dot.you { background: #ffd966; box-shadow: 0 0 20px #ffb84d; }
+        .color-dot.other { background: #f28b82; }
+        .color-dot.food { background: #7ae0b0; }
+
+        .invite-button {
+            background: #f5c27b;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 60px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #0b262f;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 12px 0 #9e6d3b, 0 10px 30px black;
+            transition: all 0.08s linear;
+            border: 1px solid #ffeaaf;
+            cursor: pointer;
+        }
+
+        .invite-button:active {
+            transform: translateY(6px);
+            box-shadow: 0 6px 0 #9e6d3b, 0 10px 20px black;
+        }
+
+        /* 提示橫幅 (iPad 友善) */
+        .touch-tip {
+            background: #205a78;
+            border-radius: 40px;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            color: #f9ffff;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid #8fd0f0;
+        }
+        .touch-tip i { font-size: 2rem; filter: drop-shadow(2px 4px 4px black); }
+
+        /* 響應式微調 */
+        @media (max-width: 750px) {
+            .site-container { padding: 18px; }
+            .title-section h1 { font-size: 1.8rem; }
+            .badge { padding: 6px 16px; font-size: 1rem; }
+            .invite-button { padding: 14px 28px; font-size: 1.2rem; }
+        }
+    </style>
+    <!-- 載入Inter字體，美觀 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="site-container">
+    <!-- 網站標題＋即時線上人數 -->
+    <div class="game-header">
+        <div class="title-section">
+            <h1>⚡ 光點部落</h1>
+            <div class="online-hint">
+                <span class="pulse-dot"></span>
+                <span style="color:#c2e9ff;">live</span>
+            </div>
+        </div>
+        <div class="badge">
+            👥 在線玩家 <span id="playerCountDisplay">4</span>
+        </div>
+    </div>
+
+    <!-- 主要遊戲區 canvas -->
+    <div class="canvas-wrapper">
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+    </div>
+
+    <!-- 底部狀態＋邀請按鈕 (製作成網站的重點) -->
+    <div class="game-footer">
+        <div class="player-stats">
+            <div class="stat-item"><span class="color-dot you"></span> 你</div>
+            <div class="stat-item"><span class="color-dot other"></span> 其他玩家</div>
+            <div class="stat-item"><span class="color-dot food"></span> 光點</div>
+        </div>
+        <button class="invite-button" id="shareButton">
+            <span>📤</span> 邀請朋友加入
+        </button>
+        <div class="touch-tip">
+            <i>👆</i> 手指滑動移動 · 吃光點變大
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- 設定 canvas 與 固定邏輯尺寸 900x600 ----------
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const CW = 900, CH = 600;
+        canvas.width = CW; canvas.height = CH;
+
+        // ---------- 玩家數據 ----------
+        let players = [];                // 所有玩家物件
+        const myId = 'me_' + Math.random().toString(36).substring(2, 10) + Date.now();
+        let me = null;                   // 自己的參照
+
+        // 食物陣列
+        let foods = [];
+        const FOOD_COUNT = 30;
+
+        // 觸控/滑鼠目標位置
+        let targetX = CW/2, targetY = CH/2;
+        let isMoving = false;
+
+        // ---------- 初始化世界 (自己 + 機器人 + 食物) ----------
+        function initGame() {
+            // 自己 (金黃色)
+            const startX = 200 + Math.random() * (CW - 400);
+            const startY = 150 + Math.random() * (CH - 300);
+            const myPlayer = {
+                id: myId,
+                x: startX, y: startY,
+                r: 20,
+                color: '#FFD966',
+                isMe: true
+            };
+            players = [myPlayer];
+            me = myPlayer;
+
+            // 食物
+            foods = [];
+            for (let i = 0; i < FOOD_COUNT; i++) {
+                foods.push({
+                    x: 35 + Math.random() * (CW - 70),
+                    y: 35 + Math.random() * (CH - 70),
+                    r: 5 + Math.floor(Math.random() * 5)  // 5~9
+                });
+            }
+
+            // 機器人 (模擬線上玩家) — 3~5位
+            const botColors = ['#F28B82', '#AECBF2', '#C3A5F7', '#A7E0B5', '#FAC8A3', '#FFB5B5'];
+            const botCount = 4;  // 感覺比較熱鬧
+            for (let i = 0; i < botCount; i++) {
+                players.push({
+                    id: 'bot_' + i + '_' + Math.random().toString(36).substring(2, 6),
+                    x: 120 + Math.random() * (CW - 240),
+                    y: 100 + Math.random() * (CH - 200),
+                    r: 16 + Math.floor(Math.random() * 10),
+                    color: botColors[i % botColors.length],
+                    isMe: false,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: (Math.random() - 0.5) * 1.4
+                });
+            }
+
+            updatePlayerCount();
+        }
+
+        // 更新顯示玩家人數
+        function updatePlayerCount() {
+            document.getElementById('playerCountDisplay').innerText = players.length;
+        }
+
+        // 重生自己 (被吃掉或太小)
+        function respawnMe() {
+            if (!me) return;
+            me.x = 150 + Math.random() * (CW - 300);
+            me.y = 120 + Math.random() * (CH - 240);
+            me.r = 20;
+        }
+
+        // ---------- 觸控/滑鼠事件 (iPad 最佳化) ----------
+        function setTargetFromTouch(touch) {
+            if (!touch) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = CW / rect.width;
+            const scaleY = CH / rect.height;
+            let rawX = (touch.clientX - rect.left) * scaleX;
+            let rawY = (touch.clientY - rect.top) * scaleY;
+            targetX = Math.min(CW - 8, Math.max(8, rawX));
+            targetY = Math.min(CH - 8, Math.max(8, rawY));
+            isMoving = true;
+        }
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            setTargetFromTouch(e.touches[0]);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            setTargetFromTouch(e.touches[0]);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            isMoving = false;
+        });
+        canvas.addEventListener('touchcancel', (e) => {
+            e.preventDefault();
+            isMoving = false;
+        });
+
+        // 滑鼠備援
+        canvas.addEventListener('mousemove', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = CW / rect.width;
+            const scaleY = CH / rect.height;
+            let rawX = (e.clientX - rect.left) * scaleX;
+            let rawY = (e.clientY - rect.top) * scaleY;
+            targetX = Math.min(CW - 8, Math.max(8, rawX));
+            targetY = Math.min(CH - 8, Math.max(8, rawY));
+            isMoving = true;
+        });
+        canvas.addEventListener('mouseleave', () => { isMoving = false; });
+        canvas.addEventListener('mouseup', () => { isMoving = false; });
+
+        // 雙擊重置 (避免卡牆)
+        canvas.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            if (me) { me.x = targetX; me.y = targetY; }
+        });
+
+        // ---------- 更新邏輯 (每幀) 包含大吃小、吃食物、機器人移動 ----------
+        function update() {
+            if (!me) return;
+
+            // 1. 自己移動 (朝目標)
+            if (isMoving) {
+                const speed = Math.max(2.2, 7.5 - me.r * 0.13);
+                const dx = targetX - me.x;
+                const dy = targetY - me.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 1) {
+                    const move = Math.min(speed, dist);
+                    me.x += (dx / dist) * move;
+                    me.y += (dy / dist) * move;
+                }
+                me.x = Math.min(CW - me.r, Math.max(me.r, me.x));
+                me.y = Math.min(CH - me.r, Math.max(me.r, me.y));
+            }
+
+            // 2. 機器人移動
+            for (let p of players) {
+                if (p.isMe) continue;
+                p.vx += (Math.random() - 0.5) * 0.18;
+                p.vy += (Math.random() - 0.5) * 0.18;
+                const maxSp = 2.2;
+                if (Math.abs(p.vx) > maxSp) p.vx = Math.sign(p.vx) * maxSp;
+                if (Math.abs(p.vy) > maxSp) p.vy = Math.sign(p.vy) * maxSp;
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < p.r) { p.x = p.r; p.vx *= -0.7; }
+                if (p.x > CW - p.r) { p.x = CW - p.r; p.vx *= -0.7; }
+                if (p.y < p.r) { p.y = p.r; p.vy *= -0.7; }
+                if (p.y > CH - p.r) { p.y = CH - p.r; p.vy *= -0.7; }
+            }
+
+            // 3. 吃食物
+            for (let i = foods.length - 1; i >= 0; i--) {
+                const f = foods[i];
+                for (let p of players) {
+                    const dx = p.x - f.x;
+                    const dy = p.y - f.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < p.r + f.r - 1) {
+                        p.r = Math.min(52, p.r + f.r * 0.3);
+                        foods.splice(i, 1);
+                        foods.push({
+                            x: 30 + Math.random() * (CW - 60),
+                            y: 30 + Math.random() * (CH - 60),
+                            r: 5 + Math.floor(Math.random() * 6)
+                        });
+                        break;
+                    }
+                }
+            }
+
+            // 4. 玩家互相吞噬 (大吃小)
+            for (let i = 0; i < players.length; i++) {
+                for (let j = i + 1; j < players.length; j++) {
+                    const a = players[i];
+                    const b = players[j];
+                    const dx = a.x - b.x;
+                    const dy = a.y - b.y;
+                    const dist = Math.hypot(dx, dy);
+                    const threshold = a.r + b.r - 5;
+                    if (dist < threshold) {
+                        if (a.r > b.r + 4) {
+                            a.r = Math.min(55, a.r + b.r * 0.2);
+                            // 復活b
+                            b.r = 15 + Math.floor(Math.random() * 8);
+                            b.x = 40 + Math.random() * (CW - 80);
+                            b.y = 40 + Math.random() * (CH - 80);
+                            b.vx = (Math.random() - 0.5) * 1.3;
+                            b.vy = (Math.random() - 0.5) * 1.3;
+                        } else if (b.r > a.r + 4) {
+                            b.r = Math.min(55, b.r + a.r * 0.2);
+                            a.r = 15 + Math.floor(Math.random() * 8);
+                            a.x = 40 + Math.random() * (CW - 80);
+                            a.y = 40 + Math.random() * (CH - 80);
+                            a.vx = (Math.random() - 0.5) * 1.3;
+                            a.vy = (Math.random() - 0.5) * 1.3;
+                        } else {
+                            // 互推一下
+                            if (dist > 0.1) {
+                                const overlap = (threshold - dist) / 2;
+                                const angle = Math.atan2(dy, dx);
+                                const pushX = Math.cos(angle) * overlap;
+                                const pushY = Math.sin(angle) * overlap;
+                                a.x += pushX;
+                                a.y += pushY;
+                                b.x -= pushX;
+                                b.y -= pushY;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 檢查自己是否太小 (意外被吞?)
+            if (me.r < 8) respawnMe();
+
+            // 更新線上計數器 (萬一有機器人被重置，數量不變，但我們確保顯示正確)
+            updatePlayerCount();
+        }
+
+        // ---------- 繪圖 ----------
+        function draw() {
+            ctx.clearRect(0, 0, CW, CH);
+
+            // 背景點陣
+            ctx.fillStyle = '#30738e';
+            ctx.globalAlpha = 0.1;
+            for (let i = 0; i < CW; i += 35) {
+                for (let j = 0; j < CH; j += 35) {
+                    ctx.beginPath();
+                    ctx.arc(i, j, 3, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1.0;
+
+            // 食物繪製 (光點)
+            for (let f of foods) {
+                ctx.shadowColor = '#9affcf';
+                ctx.shadowBlur = 24;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, 2*Math.PI);
+                ctx.fillStyle = '#7ae0b0';
+                ctx.fill();
+                // 高光
+                ctx.shadowBlur = 8;
+                ctx.fillStyle = '#eefffa';
+                ctx.beginPath();
+                ctx.arc(f.x-2, f.y-2, f.r*0.3, 0, 2*Math.PI);
+                ctx.fill();
+            }
+
+            // 玩家
+            for (let p of players) {
+                ctx.shadowColor = p.isMe ? '#ffe28a' : '#b1daf5';
+                ctx.shadowBlur = 30;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, 2*Math.PI);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+
+                // 眼睛
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(p.x - p.r*0.2, p.y - p.r*0.15, p.r*0.18, 0, 2*Math.PI);
+                ctx.fill();
+                ctx.fillStyle = '#1c2d36';
+                ctx.beginPath();
+                ctx.arc(p.x - p.r*0.3, p.y - p.r*0.25, p.r*0.08, 0, 2*Math.PI);
+                ctx.fill();
+
+                if (p.isMe) {
+                    ctx.font = `${Math.floor(p.r)}px 'Inter', sans-serif`;
+                    ctx.fillStyle = '#fff5cf';
+                    ctx.shadowBlur = 22;
+                    ctx.fillText('⭐', p.x - p.r*0.4, p.y - p.r*0.8);
+                }
+            }
+
+            // 顯示觸控目標圈
+            if (isMoving && me) {
+                ctx.shadowBlur = 20;
+                ctx.strokeStyle = '#ffecaa';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(targetX, targetY, 18, 0, 2*Math.PI);
+                ctx.stroke();
+            }
+
+            ctx.shadowBlur = 0;
+        }
+
+        // 動畫循環
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ---------- 網站功能：邀請朋友 (模擬分享) ----------
+        document.getElementById('shareButton').addEventListener('click', async () => {
+            const shareData = {
+                title: '光點部落 · 多人即時遊戲',
+                text: '和我一起玩光點大作战！用手指移動，吃光點長大～',
+                url: window.location.href,
+            };
+            try {
+                if (navigator.share && window.innerWidth <= 1000) { // 行動裝置使用原生分享
+                    await navigator.share(shareData);
+                } else {
+                    // 複製連結到剪貼簿
+                    await navigator.clipboard.writeText(window.location.href);
+                    alert('🔗 遊戲連結已複製！可以貼給朋友。');
+                }
+            } catch (err) {
+                // 降級處理
+                prompt('手動複製網址吧～', window.location.href);
+            }
+        });
+
+        // 啟動
+        initGame();
+        gameLoop();
+    })();
+</script>
+</body>
+</html>
